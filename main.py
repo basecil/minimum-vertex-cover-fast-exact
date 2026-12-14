@@ -60,7 +60,8 @@ def max_clique(adj, verts):
 def bipartite_cover(adj, comp, color):
     # Konig: minimum vertex cover of a bipartite graph equals the
     # size of a maximum matching. Kuhn's augmenting-path search.
-    match_r = {}
+    size = max(comp) + 1
+    match_r = [-1] * size
 
     def try_augment(u, seen):
         nbrs = adj[u]
@@ -68,16 +69,17 @@ def bipartite_cover(adj, comp, color):
             lsb = nbrs & -nbrs
             w = lsb.bit_length() - 1
             nbrs &= ~lsb
-            if w in seen:
+            if seen[w]:
                 continue
-            seen.add(w)
-            if w not in match_r or try_augment(match_r[w], seen):
+            seen[w] = True
+            if match_r[w] < 0 or try_augment(match_r[w], seen):
                 match_r[w] = u
                 return True
         return False
 
     # Greedy matching first; augmenting paths only for free vertices.
-    matched_left = set()
+    matched_left = [False] * size
+    matching = 0
     for v in comp:
         if color[v] == 0:
             nbrs = adj[v]
@@ -85,14 +87,14 @@ def bipartite_cover(adj, comp, color):
                 lsb = nbrs & -nbrs
                 w = lsb.bit_length() - 1
                 nbrs &= ~lsb
-                if w not in match_r:
+                if match_r[w] < 0:
                     match_r[w] = v
-                    matched_left.add(v)
+                    matched_left[v] = True
+                    matching += 1
                     break
-    matching = len(match_r)
     for v in comp:
-        if color[v] == 0 and v not in matched_left:
-            if try_augment(v, set()):
+        if color[v] == 0 and not matched_left[v]:
+            if try_augment(v, [False] * size):
                 matching += 1
     return matching
 
